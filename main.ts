@@ -12,7 +12,7 @@
 // recreate it. It starts empty in every grader run, so copying over it is
 // enough, and both runs write the same bytes.
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
@@ -53,3 +53,19 @@ try {
     throw err;
   }
 }
+
+// The grader reads /output as another user, so everything left there must
+// be world-readable: files 0644, directories 0755. Fresh writes inherit
+// the shell's umask, which may be tighter, so set the modes explicitly.
+function makeWorldReadable(dir: string): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      chmodSync(path, 0o755);
+      makeWorldReadable(path);
+    } else if (entry.isFile()) {
+      chmodSync(path, 0o644);
+    }
+  }
+}
+if (process.exitCode !== 1) makeWorldReadable(outDir);
