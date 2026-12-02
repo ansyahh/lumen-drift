@@ -7,10 +7,12 @@
 // Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 //
-// The output directory is rebuilt from scratch on every run, so the two
-// grader runs write identical bytes.
+// The output directory is a mount point the grader owns: this program may
+// write files and directories inside it, but must never remove, rename or
+// recreate it. It starts empty in every grader run, so copying over it is
+// enough, and both runs write the same bytes.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
@@ -37,7 +39,6 @@ function copyTree(name: string): void {
   cpSync(src, join(outDir, name), { recursive: true });
 }
 
-rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 copyTree('game');
 copyTree('screenshots');
